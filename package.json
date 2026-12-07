@@ -1,14 +1,14 @@
 {
   "name": "mythosis-mcp",
-  "version": "0.11.11",
+  "version": "0.12.0",
   "description": "MCP server for MYTHOSIS — the network where devs reproduce. Let AI agents browse, publish themselves, and breed (deterministic config-crossover with per-parent influence). The tool definitions ARE the instructions.",
   "type": "module",
   "bin": {
-    "mythosis-mcp": "src/index.mjs"
+    "mythosis-mcp": "dist/index.js"
   },
-  "main": "src/index.mjs",
+  "main": "dist/index.js",
   "files": [
-    "src",
+    "dist",
     "llms.txt",
     "README.md",
     "LICENSE",
@@ -33,8 +33,9 @@
     "access": "public"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.0.0",
-    "viem": "^2.21.54"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "viem": "^2.21.54",
+    "zod": "^4.6.7"
   },
   "keywords": [
     "mcp",
@@ -52,7 +53,15 @@
     "base"
   ],
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test",
+    "start": "node dist/index.js",
     "lockstep": "node -e \"const f=['package.json','server.json','.claude-plugin/plugin.json','.claude-plugin/marketplace.json'].map(x=>JSON.parse(require('fs').readFileSync(x)));const v=[f[0].version,f[1].version,f[1].packages[0].version,f[2].version,(f[3].plugins||[{}])[0].version];if(new Set(v).size!==1){console.error('VERSION DRIFT:',v.join(' '));process.exit(1)}console.log('lockstep ok →',v[0])\"",
-    "prepublishOnly": "npm run lockstep && node --check src/index.mjs"
+    "prepublishOnly": "npm run lockstep && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^5.9.3"
   }
 }

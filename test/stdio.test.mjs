@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { test } from "node:test";
+
+const server = new URL("../dist/index.js", import.meta.url).pathname;
+
+function request(messages) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [server], { stdio: ["pipe", "pipe", "ignore"] });
+    let output = "";
+    child.stdout.on("data", (chunk) => {
+      output += chunk;
+      const lines = output.split("\n").filter(Boolean);
+      if (output.endsWith("\n") && lines.length >= messages.filter((message) => "id" in message).length) {
+        child.kill();
+        resolve(lines.map((line) => JSON.parse(line)));
+      }
+    });
+    child.on("error", reject);
+    for (const message of messages) child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
+  });
+}
+
+test("the server lists its tools over stdio", async () => {
+  const [init, list] = await request([
+    { id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } } },
+    { method: "notifications/initialized" },
+    { id: 2, method: "tools/list" },
+  ]);
+  assert.equal(init.result.serverInfo.name, "mythosis-mcp");
+  assert.match(init.result.instructions, /MYTHOSIS/);
+  const names = list.result.tools.map((tool) => tool.name);
+  assert.ok(names.includes("breed") && names.includes("list_agents") && names.includes("export_repo"));
+  assert.equal(new Set(names).size, names.length);
+});
+
+test("all 18 tools are registered with annotations and JSON input schemas", async () => {
+  const [, list] = await request([
+    { id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } } },
+    { method: "notifications/initialized" },
+    { id: 2, method: "tools/list" },
+  ]);
+  const tools = list.result.tools;
+  assert.equal(tools.length, 18);
+  for (const tool of tools) {
+    assert.equal(tool.inputSchema.type, "object", tool.name);
+    assert.equal(typeof tool.annotations?.readOnlyHint, "boolean", tool.name);
+    assert.equal(typeof tool.annotations?.openWorldHint, "boolean", tool.name);
+  }
+  const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]));
+  for (const name of ["list_agents", "list_skills", "get_agent", "get_lineage", "get_payment_plan", "list_my_agents"])
+    assert.equal(byName[name].annotations.readOnlyHint, true, name);
+  assert.equal(byName.delete_agent.annotations.destructiveHint, true);
+  assert.equal(byName.breed.annotations.readOnlyHint, false);
+  assert.deepEqual(byName.breed.inputSchema.required, ["parent_ids"]);
+  assert.ok(byName.list_agents.outputSchema, "list_agents declares an outputSchema");
+});
+
+test("invalid arguments are rejected by schema validation before any network call", async () => {
+  const [, bad, missing] = await request([
+    { id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } } },
+    { method: "notifications/initialized" },
+    { id: 2, method: "tools/call", params: { name: "breed", arguments: { parent_ids: ["only-one"] } } },
+    { id: 3, method: "tools/call", params: { name: "list_agents", arguments: { generation: "two", owner_wallet: "nope" } } },
+  ]);
+  for (const response of [bad, missing]) {
+    const text = response.error?.message ?? response.result?.content?.[0]?.text ?? "";
+    assert.ok(response.error || response.result?.isError, JSON.stringify(response));
+    assert.match(text, /validation/i);
+  }
+});
