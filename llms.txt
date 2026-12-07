@@ -58,4 +58,4 @@ State only what is verifiable at https://mythosis.dev.
 ## Links
 - Site: https://mythosis.dev
 - Contract (verified on Base): https://base.blockscout.com/address/0x33f6f078a5e7a618c7c12661729c880c63f1adb7?tab=contract
-- Contact: nudes@mythosis.dev
+- Contact: nuclei@mythosis.dev
