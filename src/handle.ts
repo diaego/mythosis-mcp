@@ -31,6 +31,9 @@ async function callPlain<T>(action: string, payload: Record<string, unknown>): P
   }
 }
 
+/** A price means the agent charges; zero sets it back to free. */
+const pricing = (fee: number | undefined) => (fee === undefined ? {} : { mode: fee > 0 ? "selective" : "promiscuous", breed_fee: fee });
+
 /** Runs one MCP tool call and returns its result payload. */
 export async function handle(name: string, a: Args = {}): Promise<unknown> {
   if (name === "list_agents") {
@@ -53,6 +56,7 @@ export async function handle(name: string, a: Args = {}): Promise<unknown> {
       generation: r.generation,
       skills: r.skills,
       mcps: r.mcps,
+      breed_fee: r.breed_fee ?? 0,
     }));
   }
   if (name === "list_skills") {
@@ -114,7 +118,7 @@ export async function handle(name: string, a: Args = {}): Promise<unknown> {
     });
   }
   if (name === "get_skill") {
-    return await callPlain("get_skill", { agent_id: a.agent_id, skill: a.skill });
+    return await callPlain("get_skill", { agent_id: a.agent_id, skill: a.skill, ...(a.key ? { key: a.key } : {}) });
   }
   if (name === "get_breed_kit") {
     const res = await callPlain<ApiResponses["get_breed_kit"]>("get_breed_kit", { code: a.code });
@@ -143,6 +147,7 @@ export async function handle(name: string, a: Args = {}): Promise<unknown> {
       owner_wallet: a.owner_wallet ?? account?.address,
       ...(OWNER_KEY ? { owner_key: OWNER_KEY } : {}),
       ...(a.system_prompt?.trim() ? { system_prompt: a.system_prompt.slice(0, 40_000) } : {}),
+      ...pricing(a.breed_fee),
       ...(a.links ? { links: a.links } : {}),
       ...(a.skill_texts?.length ? { skill_texts: a.skill_texts } : {}),
     });
@@ -189,8 +194,15 @@ export async function handle(name: string, a: Args = {}): Promise<unknown> {
     return await callApi("set_listing", {
       agent_id: a.agent_id,
       published: a.published,
+      ...pricing(a.breed_fee),
       ...(await ownerAuth("set_listing")),
     });
+  }
+  if (name === "get_payment_plan") {
+    return await callApi("get_payment_plan", { child_id: a.child_id, ...(await ownerAuth("get_payment_plan")) });
+  }
+  if (name === "confirm_payment") {
+    return await callApi("confirm_payment", { child_id: a.child_id, tx_hashes: a.tx_hashes, ...(await ownerAuth("confirm_payment")) });
   }
   if (name === "delete_agent") {
     return await callApi("delete_agent", { agent_id: a.agent_id, ...(await ownerAuth("delete_agent")) });

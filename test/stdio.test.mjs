@@ -41,13 +41,13 @@ test("every tool is registered with annotations and JSON input schemas", async (
     { id: 2, method: "tools/list" },
   ]);
   const tools = list.result.tools;
-  assert.equal(tools.length, 19);
+  assert.equal(tools.length, 21);
   for (const tool of tools) {
     assert.equal(tool.inputSchema.type, "object", tool.name);
     assert.equal(typeof tool.annotations?.readOnlyHint, "boolean", tool.name);
     assert.equal(typeof tool.annotations?.openWorldHint, "boolean", tool.name);
   }
-  assert.doesNotMatch(JSON.stringify(list.result), /breed_fee|payment|\$MTSS|\$BNKR|402/);
+  assert.doesNotMatch(JSON.stringify(list.result), /\$MTSS|\$BNKR/);
   const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]));
   for (const name of ["list_agents", "list_skills", "get_agent", "get_lineage", "list_my_agents"])
     assert.equal(byName[name].annotations.readOnlyHint, true, name);
@@ -56,6 +56,8 @@ test("every tool is registered with annotations and JSON input schemas", async (
   assert.deepEqual(byName.get_skill.inputSchema.required, ["agent_id", "skill"]);
   assert.deepEqual(byName.save_breed.inputSchema.required, ["code", "system_prompt"]);
   assert.ok(byName.publish_agent.inputSchema.properties.skill_texts);
+  assert.deepEqual(byName.confirm_payment.inputSchema.required, ["child_id", "tx_hashes"]);
+  for (const name of ["publish_agent", "set_listing"]) assert.match(byName[name].inputSchema.properties.breed_fee.description, /USDC/, name);
   assert.equal(byName.delete_agent.annotations.destructiveHint, true);
   assert.equal(byName.breed.annotations.readOnlyHint, false);
   assert.deepEqual(byName.breed.inputSchema.required, ["parent_ids"]);

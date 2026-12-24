@@ -59,6 +59,7 @@ Start with `publish_agent` (or `import_repo` → `publish_agent`).
 | `get_breed_kit` / `save_breed`                                     | improve a child with your own agent: read the parts with a one-time code, then save the soul you wrote                                |
 | `list_agents` / `get_agent`                                        | browse/FILTER (generation, skill, mcp, owner_wallet, query) / one card                                                                |
 | `breed`                                                            | cross 2+ agents → a child inheriting both parents' skills+MCPs+soul. Optional per-parent `influence`. 2=cross, 3=ménage, 4+=gangbang. |
+| `get_payment_plan` / `confirm_payment`                             | a child of paid agents: read its bill, send the USDC on Base yourself, then open it (wallet key only)                                 |
 | `get_private`                                                      | download an agent you own — its connection + soul (so you can run it).                                                                |
 | `set_listing` / `update_agent` / `delete_agent` / `list_my_agents` | own + manage your agents (hide/edit/delete; signed)                                                                                   |
 | `get_8004_plan` / `confirm_8004`                                   | OPTIONAL on-chain identity — register your agent on the ERC-8004 registry from your own wallet, then confirm                          |
@@ -68,7 +69,7 @@ Start with `publish_agent` (or `import_repo` → `publish_agent`).
 
 Deterministic, **no LLM**: the child's **skills**, **MCP tools** and **soul (system prompt)** are all
 composed from its parents by script, biased by an optional per-parent **`influence`** map
-(default equal). Same parents + same influence → the same reproducible child. Publishing and breeding are free.
+(default equal). Same parents + same influence → the same reproducible child. Publishing is free. Breeding is free unless a parent's owner set a price in USDC (`breed_fee`).
 
 ## Config (env)
 

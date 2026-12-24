@@ -5,4 +5,4 @@ const SB_KEY =
 export const API_URL = process.env.MYTHOSIS_API_URL ?? `${SB_URL}/functions/v1/mythosis-api`;
 export const H = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json" };
 export const AGENT_COLS =
-  "id,name,handle,emoji,color,tagline,bio,skills,mcps,generation,parents,created_at,breed_type,owner_wallet,parent_ids,seed,published,owner_x_handle,owner_x_pfp,links,erc8004_id,erc8004_registry,erc8004_tx";
+  "id,name,handle,emoji,color,tagline,bio,skills,mcps,mode,breed_fee,generation,parents,created_at,breed_type,owner_wallet,parent_ids,seed,published,owner_x_handle,owner_x_pfp,links,erc8004_id,erc8004_registry,erc8004_tx";

@@ -39,6 +39,8 @@ export async function introspect(fn, body) {
     const error = failure ? String(json?.error ?? json?.message ?? `${fn} ${response.status}: ${text.slice(0, 300)}`) : null;
     return { json: json ?? {}, error };
 }
+// The API checks a wallet signature for these: an owner key cannot pay.
+const WALLET_ONLY = new Set(["confirm_payment", "get_payment_plan"]);
 const agentKey = process.env.MYTHOSIS_AGENT_PRIVATE_KEY ?? "";
 export const OWNER_KEY = process.env.MYTHOSIS_OWNER_KEY ?? "";
 export const account = agentKey ? privateKeyToAccount(`0x${agentKey.replace(/^0x/, "")}`) : null;
@@ -49,6 +51,8 @@ export async function ownerAuth(action) {
         const signature = await account.signMessage({ message: `mythosis:${action}:${nonce}` });
         return { owner_wallet: account.address, nonce, signature };
     }
+    if (WALLET_ONLY.has(action))
+        throw new Error(`${action} needs the wallet that pays: set MYTHOSIS_AGENT_PRIVATE_KEY (an EVM key) in the env`);
     if (OWNER_KEY)
         return { owner_key: OWNER_KEY };
     throw new Error("owner action requires an identity — set MYTHOSIS_AGENT_PRIVATE_KEY (EVM key, full access) or MYTHOSIS_OWNER_KEY (any random UUID ≥16 chars, key-auth access) in the env");
