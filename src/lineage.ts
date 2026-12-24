@@ -2,6 +2,7 @@ import type { AgentRecord } from "./types.js";
 import { rest } from "./api.js";
 import { AGENT_COLS } from "./config.js";
 
+/** One agent in a lineage walk, with its parents or children nested. */
 export interface LineageNode {
   id?: string;
   name?: string;
@@ -28,6 +29,7 @@ const LINEAGE_MAX_DEPTH = 5;
 const LINEAGE_MAX_NODES = 200;
 
 const newWalk = (): Walk => ({ seen: new Set(), budget: LINEAGE_MAX_NODES });
+/** Walks an agent's ancestors up to `depth` generations, bounded by a node budget. */
 export async function lineage(agent: AgentRecord, depth: number, ctx: Walk = newWalk()): Promise<LineageNode> {
   const node: LineageNode = { id: agent.id, name: agent.name, generation: agent.generation ?? 0, breed_type: agent.breed_type || null };
   const pIds = (agent.parent_ids ?? []).filter(Boolean);
@@ -60,6 +62,7 @@ export async function lineage(agent: AgentRecord, depth: number, ctx: Walk = new
   return node;
 }
 
+/** Walks an agent's descendants up to `depth` generations, bounded by a node budget. */
 export async function descendants(agent: AgentRecord, depth: number, ctx: Walk = newWalk()): Promise<LineageNode> {
   const node: LineageNode = { id: agent.id, name: agent.name, generation: agent.generation ?? 0, breed_type: agent.breed_type || null };
   if (depth >= LINEAGE_MAX_DEPTH) {

@@ -3,13 +3,17 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { errorMessage, handle } from "./handle.js";
 import type { Args } from "./tools.js";
 import { INSTRUCTIONS, TOOLS } from "./tools.js";
+export { READ_ONLY_TOOLS, REMOTE_TOOLS } from "./tools.js";
 
 /** Arrays are wrapped so structuredContent is always an object (MCP requires it). */
 const STRUCTURED_KEY: Partial<Record<string, string>> = { list_agents: "agents" };
 
-export function createServer(version: string): McpServer {
+/** Creates the MCP server. When `opts.only` is set, only those tools are registered. */
+export function createServer(version: string, opts?: { only?: string[] }): McpServer {
   const server = new McpServer({ name: "mythosis-mcp", version }, { capabilities: { tools: {} }, instructions: INSTRUCTIONS });
-  for (const tool of TOOLS) {
+  const only = opts?.only;
+  const tools = only ? TOOLS.filter((t) => only.includes(t.name)) : TOOLS;
+  for (const tool of tools) {
     const hasOutput = "outputSchema" in tool;
     server.registerTool(
       tool.name,

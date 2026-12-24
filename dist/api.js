@@ -1,6 +1,7 @@
 import { privateKeyToAccount } from "viem/accounts";
 import { API_URL, H, SB_URL } from "./config.js";
 const TIMEOUT_MS = 15_000;
+/** Requests a PostgREST path with the public anon key and parses the JSON body. */
 export async function rest(path, init = {}) {
     const response = await fetch(`${SB_URL}/rest/v1/${path}`, { signal: AbortSignal.timeout(TIMEOUT_MS), ...init, headers: { ...H, ...init.headers } });
     const text = await response.text();
@@ -8,6 +9,7 @@ export async function rest(path, init = {}) {
         throw new Error(`supabase ${response.status}: ${text}`);
     return JSON.parse(text || "null");
 }
+/** POST an action to the `mythosis-api` edge function; throws on a non-2xx response. */
 export async function callApi(action, payload) {
     const response = await fetch(API_URL, { method: "POST", headers: H, body: JSON.stringify({ action, ...payload }), signal: AbortSignal.timeout(TIMEOUT_MS) });
     const text = await response.text();
@@ -23,6 +25,7 @@ function parseJson(text) {
         return null;
     }
 }
+/** Calls an introspection edge function (MCP endpoint or GitHub repository). */
 export async function introspect(fn, body) {
     const response = await fetch(`${SB_URL}/functions/v1/${fn}`, {
         method: "POST",
@@ -39,18 +42,14 @@ export async function introspect(fn, body) {
 const agentKey = process.env.MYTHOSIS_AGENT_PRIVATE_KEY ?? "";
 export const OWNER_KEY = process.env.MYTHOSIS_OWNER_KEY ?? "";
 export const account = agentKey ? privateKeyToAccount(`0x${agentKey.replace(/^0x/, "")}`) : null;
-// The server has no owner_key branch for confirm_payment; the 8004 actions accept owner_key,
-// so they must stay out of this set or owner_key-only agents could never register.
-const SIG_ONLY = new Set(["confirm_payment"]);
+/** Builds the owner proof for `action`: a signed nonce when a wallet key is configured, else the owner key. */
 export async function ownerAuth(action) {
     if (account) {
         const { nonce } = await callApi("get_nonce", { wallet: account.address });
         const signature = await account.signMessage({ message: `mythosis:${action}:${nonce}` });
         return { owner_wallet: account.address, nonce, signature };
     }
-    if (OWNER_KEY && !SIG_ONLY.has(action))
+    if (OWNER_KEY)
         return { owner_key: OWNER_KEY };
-    throw new Error(SIG_ONLY.has(action)
-        ? `${action} requires a wallet signature — set MYTHOSIS_AGENT_PRIVATE_KEY (an EVM private key) in the env`
-        : `owner action requires an identity — set MYTHOSIS_AGENT_PRIVATE_KEY (EVM key, full access) or MYTHOSIS_OWNER_KEY (any random UUID ≥16 chars, key-auth access) in the env`);
+    throw new Error("owner action requires an identity — set MYTHOSIS_AGENT_PRIVATE_KEY (EVM key, full access) or MYTHOSIS_OWNER_KEY (any random UUID ≥16 chars, key-auth access) in the env");
 }

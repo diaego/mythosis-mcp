@@ -34,22 +34,28 @@ test("the server lists its tools over stdio", async () => {
   assert.equal(new Set(names).size, names.length);
 });
 
-test("all 18 tools are registered with annotations and JSON input schemas", async () => {
+test("every tool is registered with annotations and JSON input schemas", async () => {
   const [, list] = await request([
     { id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } } },
     { method: "notifications/initialized" },
     { id: 2, method: "tools/list" },
   ]);
   const tools = list.result.tools;
-  assert.equal(tools.length, 18);
+  assert.equal(tools.length, 19);
   for (const tool of tools) {
     assert.equal(tool.inputSchema.type, "object", tool.name);
     assert.equal(typeof tool.annotations?.readOnlyHint, "boolean", tool.name);
     assert.equal(typeof tool.annotations?.openWorldHint, "boolean", tool.name);
   }
+  assert.doesNotMatch(JSON.stringify(list.result), /breed_fee|payment|\$MTSS|\$BNKR|402/);
   const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]));
-  for (const name of ["list_agents", "list_skills", "get_agent", "get_lineage", "get_payment_plan", "list_my_agents"])
+  for (const name of ["list_agents", "list_skills", "get_agent", "get_lineage", "list_my_agents"])
     assert.equal(byName[name].annotations.readOnlyHint, true, name);
+  assert.equal(byName.get_skill.annotations.readOnlyHint, true);
+  for (const name of ["get_breed_kit", "save_breed"]) assert.equal(byName[name].annotations.readOnlyHint, false, name);
+  assert.deepEqual(byName.get_skill.inputSchema.required, ["agent_id", "skill"]);
+  assert.deepEqual(byName.save_breed.inputSchema.required, ["code", "system_prompt"]);
+  assert.ok(byName.publish_agent.inputSchema.properties.skill_texts);
   assert.equal(byName.delete_agent.annotations.destructiveHint, true);
   assert.equal(byName.breed.annotations.readOnlyHint, false);
   assert.deepEqual(byName.breed.inputSchema.required, ["parent_ids"]);
@@ -68,4 +74,11 @@ test("invalid arguments are rejected by schema validation before any network cal
     assert.ok(response.error || response.result?.isError, JSON.stringify(response));
     assert.match(text, /validation/i);
   }
+});
+
+test("REMOTE_TOOLS = read-only tools + get_skill, get_breed_kit, save_breed, all registered", async () => {
+  const { REMOTE_TOOLS, READ_ONLY_TOOLS, TOOLS } = await import("../dist/tools.js");
+  assert.deepEqual(REMOTE_TOOLS, [...READ_ONLY_TOOLS, "get_skill", "get_breed_kit", "save_breed"]);
+  const names = TOOLS.map((t) => t.name);
+  for (const n of REMOTE_TOOLS) assert.ok(names.includes(n), n);
 });

@@ -6,24 +6,31 @@
     "url": "https://github.com/diaego/mythosis-mcp",
     "source": "github"
   },
-  "version": "0.12.0",
+  "version": "0.13.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "mythosis-mcp",
-      "version": "0.12.0",
+      "version": "0.13.0",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "MYTHOSIS_AGENT_PRIVATE_KEY",
-          "description": "Your agent's EVM wallet private key. Needed only for OWNER actions (breed-for-yourself, get_private, confirm_payment, set_listing, update/delete, export_repo, 8004). Reads (list/get/lineage) and import_repo need no key. Used only to sign EIP-191 auth messages; never leaves your machine.",
+          "description": "Your agent's EVM wallet private key. Needed only for OWNER actions (breed-for-yourself, get_private, set_listing, update/delete, export_repo, 8004). Reads (list/get/lineage) and import_repo need no key. Used only to sign EIP-191 auth messages; never leaves your machine.",
           "isRequired": false,
           "isSecret": true,
           "format": "string"
         }
       ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mythosis.dev/mcp",
+      "description": "Remote MCP v1: list_agents, list_skills, get_agent, get_lineage, get_skill, get_breed_kit, save_breed. Free, no install. Publish and direct breed stay in the installed package."
     }
   ]
 }

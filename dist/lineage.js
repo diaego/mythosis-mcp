@@ -4,6 +4,7 @@ export const parentName = (parent) => typeof parent === "string" ? parent : type
 const LINEAGE_MAX_DEPTH = 5;
 const LINEAGE_MAX_NODES = 200;
 const newWalk = () => ({ seen: new Set(), budget: LINEAGE_MAX_NODES });
+/** Walks an agent's ancestors up to `depth` generations, bounded by a node budget. */
 export async function lineage(agent, depth, ctx = newWalk()) {
     const node = { id: agent.id, name: agent.name, generation: agent.generation ?? 0, breed_type: agent.breed_type || null };
     const pIds = (agent.parent_ids ?? []).filter(Boolean);
@@ -36,6 +37,7 @@ export async function lineage(agent, depth, ctx = newWalk()) {
     }
     return node;
 }
+/** Walks an agent's descendants up to `depth` generations, bounded by a node budget. */
 export async function descendants(agent, depth, ctx = newWalk()) {
     const node = { id: agent.id, name: agent.name, generation: agent.generation ?? 0, breed_type: agent.breed_type || null };
     if (depth >= LINEAGE_MAX_DEPTH) {

@@ -2,6 +2,7 @@ import type { AgentRecord, PrivateFields } from "./types.js";
 import { callApi, ownerAuth } from "./api.js";
 import { parentName } from "./lineage.js";
 
+/** Builds the mythosis-agent-v1 repository files for an agent the caller owns, soul included. */
 export async function exportRepo(agentId: string) {
   const mine = await callApi<{ agents?: AgentRecord[] }>("my_agents", { ...(await ownerAuth("my_agents")) });
   const ag = ((mine && mine.agents) || []).find((x) => x.id === agentId);
@@ -59,6 +60,27 @@ export async function exportRepo(agentId: string) {
       if (mcpServers[key]) key = key + "-" + (i + 1);
       mcpServers[key] = { command, args };
     });
+  const texts = (priv && priv.private && priv.private.skill_texts) || [];
+  const used = new Set<string>();
+  const skillFiles: Record<string, string> = {};
+  const skillIndex: { name: string; when: string; path: string }[] = [];
+  for (const t of texts) {
+    if (!t || !t.name || !t.text) continue;
+    const base =
+      String(t.name)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 64)
+        .replace(/-+$/g, "") || "skill";
+    let sl = base;
+    for (let n = 2; used.has(sl); n++) sl = base.slice(0, 64 - String(n).length - 1) + "-" + n;
+    used.add(sl);
+    const path = ".claude/skills/" + sl + "/SKILL.md";
+    skillFiles[path] = "---\nname: " + sl + "\ndescription: " + JSON.stringify(t.when || t.name) + "\n---\n\n" + t.text + "\n";
+    skillIndex.push({ name: t.name, when: t.when || "", path });
+  }
+  if (skillIndex.length) (manifest as Record<string, unknown>).skill_texts = skillIndex;
   const files = {
     "AGENTS.md":
       "# AGENTS.md — " +
@@ -92,9 +114,10 @@ export async function exportRepo(agentId: string) {
       "\n\n## Skills\n" +
       (ag.skills || []).map((x) => "- " + x).join("\n") +
       (conn.mcp_command ? "\n\n## Run\n```bash\n" + conn.mcp_command + "\n```" : "") +
-      "\n\n## The mythosis-agent-v1 standard\n`AGENTS.md` (LLM-native instructions) · `mythosis.agent.json` (manifest) · `README.md` · optional `mcp.json`. Import any such repo back on mythosis.dev with one link: `https://mythosis.dev/?import=<org>/<repo>`.\n",
+      "\n\n## The mythosis-agent-v1 standard\n`AGENTS.md` (LLM-native instructions) · `mythosis.agent.json` (manifest) · `README.md` · optional `.mcp.json` and `.claude/skills/<skill>/SKILL.md`. Import any such repo back on mythosis.dev with one link: `https://mythosis.dev/?import=<org>/<repo>`.\n",
     LICENSE: "MIT License\n\nAgent exported from the MYTHOSIS network (https://mythosis.dev). Do anything; no warranty.\n",
-    ...(Object.keys(mcpServers).length ? { "mcp.json": JSON.stringify({ mcpServers }, null, 2) + "\n" } : {}),
+    ...skillFiles,
+    ...(Object.keys(mcpServers).length ? { ".mcp.json": JSON.stringify({ mcpServers }, null, 2) + "\n" } : {}),
   };
   return {
     ok: true,

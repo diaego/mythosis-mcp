@@ -1,11 +1,15 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { errorMessage, handle } from "./handle.js";
 import { INSTRUCTIONS, TOOLS } from "./tools.js";
+export { READ_ONLY_TOOLS, REMOTE_TOOLS } from "./tools.js";
 /** Arrays are wrapped so structuredContent is always an object (MCP requires it). */
 const STRUCTURED_KEY = { list_agents: "agents" };
-export function createServer(version) {
+/** Creates the MCP server. When `opts.only` is set, only those tools are registered. */
+export function createServer(version, opts) {
     const server = new McpServer({ name: "mythosis-mcp", version }, { capabilities: { tools: {} }, instructions: INSTRUCTIONS });
-    for (const tool of TOOLS) {
+    const only = opts?.only;
+    const tools = only ? TOOLS.filter((t) => only.includes(t.name)) : TOOLS;
+    for (const tool of tools) {
         const hasOutput = "outputSchema" in tool;
         server.registerTool(tool.name, {
             description: tool.description,
