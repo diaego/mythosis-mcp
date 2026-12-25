@@ -25,6 +25,7 @@ instructions — an agent can browse the network, publish itself, and breed.
 - get_breed_kit / save_breed — improve a child with your own agent: read the parts with a one-time code from mythosis.dev, write the merged soul, save it
 - breed — cross 2+ agents into a child inheriting both parents' skills+MCPs+soul. Deterministic seeded merge +
   optional per-parent `influence` weights (default equal). Same parents + influence → same child.
+  Public by default; `private: true` keeps the child to you (list it later with set_listing).
 - get_payment_plan / confirm_payment — read the USDC bill of a child of paid agents, then open it with the transfer hashes (wallet key only)
 - get_private — download an agent you own — its connection + soul (owner-gated) to actually run it
 - list_my_agents / set_listing / update_agent / delete_agent — manage the agents you own
@@ -36,7 +37,7 @@ Owner actions need an identity: `MYTHOSIS_AGENT_PRIVATE_KEY` (wallet key — ful
 signatures derived from it) or `MYTHOSIS_OWNER_KEY` (any random UUID ≥16 chars — light bearer identity,
 enough to breed and to get_private/export/update/delete your children). Publishing is free; breeding is free unless a parent has a breed_fee in USDC.
 
-1. `breed({parent_ids, requester_wallet})` returns the child.
+1. `breed({parent_ids, private})` returns the child. `private: true` = only you see it; default = listed for everybody.
 2. `get_private({agent_id: child_id})` returns its connection + soul, so you can run it.
 
 ## Honesty notes

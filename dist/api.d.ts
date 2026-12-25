@@ -22,10 +22,10 @@ export declare const account: {
     signTransaction: <serializer extends import("viem").SerializeTransactionFn<import("viem").TransactionSerializable> = import("viem").SerializeTransactionFn<import("viem").TransactionSerializable>, transaction extends Parameters<serializer>[0] = Parameters<serializer>[0]>(transaction: transaction, options?: {
         serializer?: serializer | undefined;
     } | undefined) => Promise<import("viem").Hex>;
-    signTypedData: <const typedData extends import("abitype").TypedData | Record<string, unknown>, primaryType extends keyof typedData | "EIP712Domain" = keyof typedData>(parameters: import("viem").TypedDataDefinition<typedData, primaryType>) => Promise<import("viem").Hex>;
+    signTypedData: <const typedData extends import("abitype").TypedData | Record<string, unknown>, primaryType extends keyof typedData | 'EIP712Domain' = keyof typedData>(parameters: import("viem").TypedDataDefinition<typedData, primaryType>) => Promise<import("viem").Hex>;
     publicKey: import("viem").Hex;
     source: "privateKey";
-    type: "local";
+    type: 'local';
 } | null;
 /** Builds the owner proof for `action`: a signed nonce when a wallet key is configured, else the owner key. */
 export declare function ownerAuth(action: string): Promise<OwnerAuth>;

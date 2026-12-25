@@ -204,12 +204,17 @@ export interface ApiResponses {
         agent_registry?: string;
         error?: string;
     };
-    set_listing: Record<string, never>;
+    set_listing: {
+        agent?: AgentRecord;
+    };
     delete_agent: {
         status?: string;
     };
     breed: BreedResponse;
     confirm_payment: Record<string, never>;
+    get_payment_plan: {
+        payment?: PaymentPlan;
+    };
     get_skill: {
         skill: SkillText;
     };
@@ -333,6 +338,7 @@ export type GalleryCommand = {
     type: "mythosis:cmd";
     cmd: "select";
     ids: string[];
+    keepPrivate: boolean;
 } | {
     type: "mythosis:cmd";
     cmd: "sync";
@@ -346,6 +352,7 @@ export type GalleryEvent = {
 } | {
     type: "mythosis:dock";
     ids: string[];
+    keepPrivate: boolean;
 } | {
     type: "mythosis:inspect";
     agent: PoolAgent;
@@ -356,6 +363,9 @@ export type GalleryEvent = {
     type: "mythosis:breed";
     parent_ids: string[];
     influence: Record<string, number>;
+    private: boolean;
+} | {
+    type: "mythosis:bred";
 } | {
     type: "mythosis:pay";
     child: {

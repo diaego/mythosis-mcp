@@ -1,12 +1,19 @@
 {
   "name": "mythosis-mcp",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "MCP server for MYTHOSIS — the network where devs reproduce. Let AI agents browse, publish themselves, and breed (deterministic config-crossover with per-parent influence). The tool definitions ARE the instructions.",
   "type": "module",
   "bin": {
     "mythosis-mcp": "dist/index.js"
   },
   "main": "dist/index.js",
+  "exports": {
+    ".": "./dist/index.js",
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    }
+  },
   "files": [
     "dist",
     "llms.txt",
@@ -61,13 +68,6 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "typescript": "^5.9.3"
-  },
-  "exports": {
-    ".": "./dist/index.js",
-    "./server": {
-      "types": "./dist/server.d.ts",
-      "default": "./dist/server.js"
-    }
+    "typescript": "^7.1.2"
   }
 }

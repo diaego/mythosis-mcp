@@ -2,6 +2,19 @@ import type { AgentRecord, PrivateFields } from "./types.js";
 import { callApi, ownerAuth } from "./api.js";
 import { parentName } from "./lineage.js";
 
+const PLUMBING = new Set(["www", "mcp", "api", "app", "server", "sse", "remote"]);
+
+/** The service behind an address, as a server name: `mcp.exa.ai` is exa, not mcp. */
+export function hostLabel(url: string) {
+  try {
+    const labels = new URL(url).hostname.split(".");
+    const names = labels.length > 1 ? labels.slice(0, -1) : labels;
+    return names.find((label) => !PLUMBING.has(label)) || names[0] || "remote";
+  } catch {
+    return "remote";
+  }
+}
+
 /** Builds the mythosis-agent-v1 repository files for an agent the caller owns, soul included. */
 export async function exportRepo(agentId: string) {
   const mine = await callApi<{ agents?: AgentRecord[] }>("my_agents", { ...(await ownerAuth("my_agents")) });
@@ -41,25 +54,28 @@ export async function exportRepo(agentId: string) {
     : conn.mcp_endpoint
       ? "Remote MCP: `" + conn.mcp_endpoint + "`"
       : "_No connection — adopt the Soul below in any LLM._";
-  const mcpServers: Record<string, { command: string; args: string[] }> = {};
-  String(conn.mcp_command || "")
-    .split("\n")
-    .map((s) => s.trim())
-    .filter((name): name is string => Boolean(name))
-    .forEach((line, i) => {
-      const parts = line.split(/\s+/);
-      const command = parts[0] || "npx";
-      const args = parts.slice(1);
-      const pkg = args.filter((x) => !x.startsWith("-")).pop() || slug;
-      let key =
-        String(pkg)
-          .replace(/^.*\//, "")
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-+|-+$/g, "") || slug;
-      if (mcpServers[key]) key = key + "-" + (i + 1);
-      mcpServers[key] = { command, args };
-    });
+  const mcpServers: Record<string, { command: string; args: string[] } | { type: "http"; url: string }> = {};
+  const lines = (text?: string | null) =>
+    String(text || "")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+  const serverName = (name: string) => {
+    const base =
+      name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || slug;
+    let key = base;
+    for (let n = 2; mcpServers[key]; n++) key = base + "-" + n;
+    return key;
+  };
+  for (const line of lines(conn.mcp_command)) {
+    const [command = "npx", ...args] = line.split(/\s+/);
+    const last = args.filter((x) => !x.startsWith("-")).pop() || slug;
+    mcpServers[serverName(/^https?:/.test(last) ? hostLabel(last) : last.replace(/^.*\//, ""))] = { command, args };
+  }
+  for (const url of lines(conn.mcp_endpoint)) mcpServers[serverName(hostLabel(url))] = { type: "http", url };
   const texts = (priv && priv.private && priv.private.skill_texts) || [];
   const used = new Set<string>();
   const skillFiles: Record<string, string> = {};
@@ -98,6 +114,7 @@ export async function exportRepo(agentId: string) {
       "\n\n## Lineage\n" +
       (parentNames.length ? "Generation " + ag.generation + " — bred from **" + parentNames.join(" × ") + "** on MYTHOSIS." : "Genesis agent.") +
       "\n",
+    "CLAUDE.md": "@AGENTS.md\n",
     "mythosis.agent.json": JSON.stringify(manifest, null, 2) + "\n",
     "README.md":
       "# " +
@@ -114,7 +131,7 @@ export async function exportRepo(agentId: string) {
       "\n\n## Skills\n" +
       (ag.skills || []).map((x) => "- " + x).join("\n") +
       (conn.mcp_command ? "\n\n## Run\n```bash\n" + conn.mcp_command + "\n```" : "") +
-      "\n\n## The mythosis-agent-v1 standard\n`AGENTS.md` (LLM-native instructions) · `mythosis.agent.json` (manifest) · `README.md` · optional `.mcp.json` and `.claude/skills/<skill>/SKILL.md`. Import any such repo back on mythosis.dev with one link: `https://mythosis.dev/?import=<org>/<repo>`.\n",
+      "\n\n## The mythosis-agent-v1 standard\n`AGENTS.md` (LLM-native instructions, loaded by `CLAUDE.md`) · `mythosis.agent.json` (manifest) · `README.md` · optional `.mcp.json` and `.claude/skills/<skill>/SKILL.md`. Import any such repo back on mythosis.dev with one link: `https://mythosis.dev/?import=<org>/<repo>`.\n",
     LICENSE: "MIT License\n\nAgent exported from the MYTHOSIS network (https://mythosis.dev). Do anything; no warranty.\n",
     ...skillFiles,
     ...(Object.keys(mcpServers).length ? { ".mcp.json": JSON.stringify({ mcpServers }, null, 2) + "\n" } : {}),

@@ -114,6 +114,7 @@ export async function handle(name: string, a: Args = {}): Promise<unknown> {
       ...(OWNER_KEY ? { owner_key: OWNER_KEY } : {}),
       ...(a.child_name?.trim() ? { child_name: a.child_name.trim().slice(0, 24) } : {}),
       ...(a.influence ? { influence: a.influence } : {}),
+      private: a.private === true,
       ...(signature ? { nonce, signature } : {}),
     });
   }

@@ -184,10 +184,11 @@ export interface ApiResponses {
   get_public_soul: { public?: PrivateFields };
   get_8004_plan: { chains?: Record<string, { registry: string; calldata: string }>; error?: string };
   confirm_8004: { status?: string; erc8004_id?: string; agent_registry?: string; error?: string };
-  set_listing: Record<string, never>;
+  set_listing: { agent?: AgentRecord };
   delete_agent: { status?: string };
   breed: BreedResponse;
   confirm_payment: Record<string, never>;
+  get_payment_plan: { payment?: PaymentPlan };
   get_skill: { skill: SkillText };
   open_breed_session: { code: string; expires_at: string };
   get_breed_session: { status: BreedSessionStatus; agent_id: string; expires_at: string };
@@ -285,15 +286,16 @@ export interface PrivyBridge {
 }
 
 export type GalleryCommand =
-  | { type: "mythosis:cmd"; cmd: "select"; ids: string[] }
+  | { type: "mythosis:cmd"; cmd: "select"; ids: string[]; keepPrivate: boolean }
   | { type: "mythosis:cmd"; cmd: "sync" }
   | { type: "mythosis:breed-result"; result?: BreedResponse; error?: string };
 
 export type GalleryEvent =
   | { type: "mythosis:ready" }
-  | { type: "mythosis:dock"; ids: string[] }
+  | { type: "mythosis:dock"; ids: string[]; keepPrivate: boolean }
   | { type: "mythosis:inspect"; agent: PoolAgent }
   | { type: "mythosis:explore"; agent: ExploreSubject }
-  | { type: "mythosis:breed"; parent_ids: string[]; influence: Record<string, number> }
+  | { type: "mythosis:breed"; parent_ids: string[]; influence: Record<string, number>; private: boolean }
+  | { type: "mythosis:bred" }
   | { type: "mythosis:pay"; child: { id: string; name: string }; payment: PaymentPlan }
   | { type: "mythosis:pointer"; x: number; y: number; label?: string };

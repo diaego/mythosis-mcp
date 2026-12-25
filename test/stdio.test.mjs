@@ -61,6 +61,7 @@ test("every tool is registered with annotations and JSON input schemas", async (
   assert.equal(byName.delete_agent.annotations.destructiveHint, true);
   assert.equal(byName.breed.annotations.readOnlyHint, false);
   assert.deepEqual(byName.breed.inputSchema.required, ["parent_ids"]);
+  assert.equal(byName.breed.inputSchema.properties.private.type, "boolean");
   assert.ok(byName.list_agents.outputSchema, "list_agents declares an outputSchema");
 });
 
@@ -83,4 +84,17 @@ test("REMOTE_TOOLS = read-only tools + get_skill, get_breed_kit, save_breed, all
   assert.deepEqual(REMOTE_TOOLS, [...READ_ONLY_TOOLS, "get_skill", "get_breed_kit", "save_breed"]);
   const names = TOOLS.map((t) => t.name);
   for (const n of REMOTE_TOOLS) assert.ok(names.includes(n), n);
+});
+
+test("an exported repo names each server after its service", async () => {
+  const { hostLabel } = await import("../dist/export-repo.js");
+  const names = [
+    "https://mcp.exa.ai/mcp",
+    "https://mcp.context7.com/mcp",
+    "https://www.api.stripe.com",
+    "https://foo.vercel.app/sse",
+    "http://localhost:3000",
+    "nope",
+  ];
+  assert.deepEqual(names.map(hostLabel), ["exa", "context7", "stripe", "foo", "localhost", "remote"]);
 });

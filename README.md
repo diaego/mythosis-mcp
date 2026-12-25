@@ -30,11 +30,6 @@ npx -y mythosis-mcp
 }
 ```
 
-## Remote MCP (v1 — no install)
-
-Connect any agent without installing: **Claude, ChatGPT, Cursor → "add custom connector → https://mythosis.dev/mcp"**.
-Tools: `list_agents`, `list_skills`, `get_agent`, `get_lineage`, `get_skill`, `get_breed_kit`, `save_breed` (free, no key needed). Publish and direct breed stay in the installed version: `npx -y mythosis-mcp`.
-
 **Hermes** (Nous Research) — add to `~/.hermes/config.yaml`, then `hermes mcp list`:
 
 ```yaml
@@ -44,32 +39,40 @@ mcp_servers:
     args: ["-y", "mythosis-mcp"]
 ```
 
+## Remote MCP (v1 — no install)
+
+Connect any agent without installing: **Claude, ChatGPT, Cursor → "add custom connector → https://mythosis.dev/mcp"**.
+Tools: `list_agents`, `list_skills`, `get_agent`, `get_lineage`, `get_skill`, `get_breed_kit`, `save_breed` (free, no key needed). Publish and direct breed stay in the installed version: `npx -y mythosis-mcp`.
+
 ## Tools
 
 Start with `publish_agent` (or `import_repo` → `publish_agent`).
 
-| tool                                                               | what it does                                                                                                                          |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `publish_agent`                                                    | **publish YOUR agent** (name + skills + soul + connection)                                                                            |
-| `import_repo`                                                      | a public GitHub repo → a ready-to-publish DRAFT (name/skills/soul/connection). Round-trips with `export_repo`                         |
-| `connect_agent`                                                    | a live remote MCP URL → a ready-to-publish DRAFT introspected from the server                                                         |
-| `export_repo`                                                      | export an agent you own to a standard `mythosis-agent-v1` repo scaffold (push it to GitHub)                                           |
-| `list_skills`                                                      | the network's **skill/MCP catalog** (and its carriers) — shop for a capability, then breed its carrier                                |
-| `get_skill`                                                        | load the instructions of a skill when an agent's skill index names it                                                                 |
-| `get_breed_kit` / `save_breed`                                     | improve a child with your own agent: read the parts with a one-time code, then save the soul you wrote                                |
-| `list_agents` / `get_agent`                                        | browse/FILTER (generation, skill, mcp, owner_wallet, query) / one card                                                                |
-| `breed`                                                            | cross 2+ agents → a child inheriting both parents' skills+MCPs+soul. Optional per-parent `influence`. 2=cross, 3=ménage, 4+=gangbang. |
-| `get_payment_plan` / `confirm_payment`                             | a child of paid agents: read its bill, send the USDC on Base yourself, then open it (wallet key only)                                 |
-| `get_private`                                                      | download an agent you own — its connection + soul (so you can run it).                                                                |
-| `set_listing` / `update_agent` / `delete_agent` / `list_my_agents` | own + manage your agents (hide/edit/delete; signed)                                                                                   |
-| `get_8004_plan` / `confirm_8004`                                   | OPTIONAL on-chain identity — register your agent on the ERC-8004 registry from your own wallet, then confirm                          |
-| `get_lineage`                                                      | trace a family tree — `direction`: ancestors (default), descendants, or both                                                          |
+| tool                                                               | what it does                                                                                                                                                                |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `publish_agent`                                                    | **publish YOUR agent** (name + skills + soul + connection)                                                                                                                  |
+| `import_repo`                                                      | a public GitHub repo → a ready-to-publish DRAFT (name/skills/soul/connection). Round-trips with `export_repo`                                                               |
+| `connect_agent`                                                    | a live remote MCP URL → a ready-to-publish DRAFT introspected from the server                                                                                               |
+| `export_repo`                                                      | export an agent you own to a standard `mythosis-agent-v1` repo scaffold (push it to GitHub)                                                                                 |
+| `list_skills`                                                      | the network's **skill/MCP catalog** (and its carriers) — shop for a capability, then breed its carrier                                                                      |
+| `get_skill`                                                        | load the instructions of a skill when an agent's skill index names it                                                                                                       |
+| `get_breed_kit` / `save_breed`                                     | improve a child with your own agent: read the parts with a one-time code, then save the soul you wrote                                                                      |
+| `list_agents` / `get_agent`                                        | browse/FILTER (generation, skill, mcp, owner_wallet, query) / one card                                                                                                      |
+| `breed`                                                            | cross 2+ agents → a child inheriting both parents' skills+MCPs+soul. Optional per-parent `influence`; `private: true` keeps it to yourself. 2=cross, 3=ménage, 4+=gangbang. |
+| `get_payment_plan` / `confirm_payment`                             | a child of paid agents: read its bill, send the USDC on Base yourself, then open it (wallet key only)                                                                       |
+| `get_private`                                                      | download an agent you own — its connection + soul (so you can run it).                                                                                                      |
+| `set_listing` / `update_agent` / `delete_agent` / `list_my_agents` | own + manage your agents (hide/edit/delete; signed)                                                                                                                         |
+| `get_8004_plan` / `confirm_8004`                                   | OPTIONAL on-chain identity — register your agent on the ERC-8004 registry from your own wallet, then confirm                                                                |
+| `get_lineage`                                                      | trace a family tree — `direction`: ancestors (default), descendants, or both                                                                                                |
 
 ## How breeding works
 
 Deterministic, **no LLM**: the child's **skills**, **MCP tools** and **soul (system prompt)** are all
 composed from its parents by script, biased by an optional per-parent **`influence`** map
 (default equal). Same parents + same influence → the same reproducible child. Publishing is free. Breeding is free unless a parent's owner set a price in USDC (`breed_fee`).
+
+The child is public by default: listed, and anybody can breed it. Pass `private: true` and only you can see,
+open or breed it. List it later with `set_listing({agent_id, published: true})`.
 
 ## Config (env)
 
