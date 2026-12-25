@@ -252,8 +252,9 @@ interface RepoDraft {
     links?: AgentLinks;
     system_prompt?: string;
     skill_texts?: SkillText[];
-    mcp_command?: string;
-    mcp_endpoint?: string;
+    mcp_command?: string | null;
+    mcp_endpoint?: string | null;
+    api_endpoint?: string | null;
 }
 /** Repository facts reported by the `repo-introspect` edge function. */
 export interface RepoMeta {
@@ -269,6 +270,13 @@ export interface RepoIntrospectResponse {
     ok?: boolean;
     error?: string;
     draft?: RepoDraft;
+    /** The agents found; `path` picks one, and "" is the whole repo or folder. */
+    agents?: {
+        path: string;
+        name: string;
+    }[];
+    /** The `path` of the agent in the draft. */
+    agent?: string;
     source?: {
         repo?: string;
         stars?: number;
@@ -276,6 +284,17 @@ export interface RepoIntrospectResponse {
     };
     /** What the import left out, in plain words; empty when nothing was. */
     warning?: string;
+}
+/** `mcp-introspect` result: what a live MCP server says about itself. */
+export interface McpIntrospectResponse {
+    ok?: boolean;
+    error?: string;
+    server_name?: string;
+    tools?: {
+        name: string;
+        description?: string;
+    }[];
+    suggested_skills?: string[];
 }
 /** `repo-introspect` `list_tree` result. */
 export interface RepoTreeResponse {

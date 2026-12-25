@@ -41,7 +41,7 @@ test("every tool is registered with annotations and JSON input schemas", async (
     { id: 2, method: "tools/list" },
   ]);
   const tools = list.result.tools;
-  assert.equal(tools.length, 21);
+  assert.equal(tools.length, 22);
   for (const tool of tools) {
     assert.equal(tool.inputSchema.type, "object", tool.name);
     assert.equal(typeof tool.annotations?.readOnlyHint, "boolean", tool.name);
